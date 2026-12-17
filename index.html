@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SAKSHAM ISPAAT – SAIL Management Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light;
+--bg:#f4f6fa;--card:#fff;--ink:#14213d;--mute:#5b6577;--line:#dde3ee;--acc:#1f3a8a;--ok:#1b7f3b;--bad:#b3261e;--cap:#1f3a8a;--ramp:#7aa2f7;--stdy:#cfe0ff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0f1420;--card:#171e2e;--ink:#e8edf7;--mute:#9aa6bd;--line:#2a344a;--acc:#8fb0ff;--ok:#5fd18a;--bad:#ff8a80;--cap:#8fb0ff;--ramp:#4668b8;--stdy:#27365c}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0f1420;--card:#171e2e;--ink:#e8edf7;--mute:#9aa6bd;--line:#2a344a;--acc:#8fb0ff;--ok:#5fd18a;--bad:#ff8a80;--cap:#8fb0ff;--ramp:#4668b8;--stdy:#27365c}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+header{padding:18px 20px 8px}h1{margin:0;font-size:22px;color:var(--acc)}header p{margin:4px 0 0;color:var(--mute);font-size:12.5px}
+.wrap{display:grid;grid-template-columns:300px 1fr;gap:14px;padding:12px 20px 30px;max-width:1400px;margin:auto}
+@media(max-width:900px){.wrap{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);margin:0 0 10px}
+.seg{display:flex;gap:6px;margin-bottom:12px}.seg button{flex:1;padding:7px 4px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:7px;cursor:pointer;font-size:12.5px}
+.seg button.on{background:var(--acc);color:var(--card);border-color:var(--acc);font-weight:600}
+.sl{margin:9px 0}.sl label{display:flex;justify-content:space-between;font-size:12.5px}.sl b{color:var(--acc)}input[type=range]{width:100%}
+.chk{display:flex;gap:6px;font-size:12px;margin:3px 0;align-items:flex-start}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.k{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}.k span{display:block;font-size:11.5px;color:var(--mute)}.k b{font-size:20px}.k small{color:var(--mute);font-size:11px}
+.pos{color:var(--ok)}.neg{color:var(--bad)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}@media(max-width:1100px){.g2{grid-template-columns:1fr}}
+.ch{position:relative;height:250px}
+.tw{overflow-x:auto;max-width:100%}table{border-collapse:collapse;width:100%;font-size:12px}th,td{padding:5px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}th:first-child,td:first-child,td.l,th.l{text-align:left}th{color:var(--mute);font-weight:600}
+.gt{display:inline-block;width:15px;height:13px;margin-right:1px;border-radius:2px;background:transparent;border:1px solid var(--line)}.gt.c{background:var(--cap)}.gt.r{background:var(--ramp)}.gt.s{background:var(--stdy)}
+select,input[type=number]{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:5px;font-size:12px;padding:2px}input[type=number]{width:52px}
+.note{font-size:11.5px;color:var(--mute);margin-top:10px}.btn{padding:6px 10px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:7px;cursor:pointer;font-size:12px}
+</style></head><body>
+<header><h1>SAKSHAM ISPAAT – Management Dashboard</h1>
+<p>Steel Authority of India Limited (SAIL) · Greener Steel, Stronger Business · ₹ crore unless stated · Investment figures are illustrative modelling estimates, not SAIL-approved capital expenditure.</p></header>
+<div class="wrap">
+<aside class="card"><h2>Scenario and levers</h2>
+<div class="seg" id="seg"></div><div id="sliders"></div>
+<h2 style="margin-top:14px">Initiatives in programme</h2><div id="incs"></div>
+<p style="margin-top:12px"><button class="btn" id="reset">Reset to base model</button></p>
+<p class="note">Same logic as the Excel model (SAKSHAM_ISPAAT_Financial_Model.xlsx); with default settings both give a base NPV of about ₹640 crore.</p></aside>
+<main>
+<div class="kpis" id="kpis"></div>
+<div class="g2"><div class="card"><h2>Cash flow by year (₹ crore)</h2><div class="ch"><canvas id="c1"></canvas></div></div>
+<div class="card"><h2>CO₂ intensity (t per tonne crude steel)</h2><div class="ch"><canvas id="c2"></canvas></div></div>
+<div class="card"><h2>Scenario comparison – NPV after tax (₹ crore)</h2><div class="ch"><canvas id="c3"></canvas></div><div class="tw" id="scT"></div></div>
+<div class="card"><h2>SAIL reported baseline (periods are not comparable)</h2><div class="tw"><table>
+<tr><th class="l">Measure</th><th>FY 2025-26 (full year)</th><th>H1 FY 2026-27 (6 months)</th></tr>
+<tr><td class="l">Crude steel (MT)</td><td>19.43</td><td>9.61</td></tr><tr><td class="l">Revenue from operations</td><td>₹1,10,810 cr</td><td>₹58,243 cr</td></tr>
+<tr><td class="l">EBITDA</td><td>₹13,146 cr</td><td>₹8,917 cr</td></tr><tr><td class="l">Profit after tax</td><td>₹3,233 cr</td><td>₹3,410 cr</td></tr>
+<tr><td class="l">CO₂ (t per t crude steel)</td><td>2.53 (target 2.41)</td><td>n/a</td></tr><tr><td class="l">Debt</td><td>n/a</td><td>₹20,583 cr (30 Sep 2026)</td></tr></table></div>
+<p class="note" id="ebitdaNote"></p></div></div>
+<div class="card" style="margin-top:14px"><h2>Initiative-wise progress and milestones (FY27–FY36) &nbsp; <span class="gt c"></span>capex <span class="gt r"></span>ramp-up <span class="gt s"></span>full benefit</h2>
+<div class="tw"><table id="tbl"></table></div>
+<p class="note">Status and % spent are monitoring inputs held in this page only (nothing is saved). All programme status is “Not started”: SAKSHAM ISPAAT is a proposal.</p></div>
+</main></div>
+<script>
+// SAKSHAM ISPAAT – calculation engine (JavaScript port of the Excel financial model). All amounts in ₹ crore unless stated.
+const BASE = { crude: 19.434, sec: 6.18, co2: 2.53, water: 2.85, ebitdaT: 6595, ePrice: 2500, bfShare: .70, bf: .01, ems: .006, pdm: .005,
+  whr: .015, reGWh: 1500, reP: .5, bioS: .01, bioAdv: 300, wSave: .10, wCost: 30, slagMt: 2, slagM: 900, cP: 500, cS: .2, h2: .001,
+  grid: .71, bioF: .8, slagEF: .8, tax: .2517, dep: 10, target: 2.41, ebitda: 13146, plan: 100000 };
+const INITS = [
+ { id: 'I1', n: 'AI-based blast furnace and fuel-rate optimisation', hz: 'Immediate', cap: 350, ph: [.4, .4, .2, 0], opx: .08, st: 2, rp: 2, inc: 1 },
+ { id: 'I2', n: 'Digital energy monitoring and predictive maintenance', hz: 'Immediate', cap: 450, ph: [.3, .4, .3, 0], opx: .06, st: 2, rp: 3, inc: 1 },
+ { id: 'I3', n: 'Waste-heat recovery and energy-efficient equipment', hz: 'Medium-term', cap: 1800, ph: [.1, .3, .4, .2], opx: .03, st: 3, rp: 4, inc: 1 },
+ { id: 'I4', n: 'Slag and by-product value recovery', hz: 'Medium-term', cap: 450, ph: [.2, .4, .4, 0], opx: .05, st: 3, rp: 3, inc: 1 },
+ { id: 'I5', n: 'Renewable electricity procurement', hz: 'Medium-term', cap: 150, ph: [.5, .5, 0, 0], opx: .04, st: 2, rp: 3, inc: 1 },
+ { id: 'I6', n: 'Biochar and alternative reductants', hz: 'Medium-term', cap: 250, ph: [.2, .4, .4, 0], opx: .06, st: 3, rp: 4, inc: 0 },
+ { id: 'I7', n: 'Water recycling and conservation', hz: 'Medium-term', cap: 120, ph: [.3, .4, .3, 0], opx: .04, st: 3, rp: 3, inc: 0 },
+ { id: 'I8', n: 'Green hydrogen and CCUS readiness pilots', hz: 'Long-term', cap: 300, ph: [.2, .3, .3, .2], opx: .05, st: 4, rp: 3, inc: 0 },
+ { id: 'I9', n: 'Workforce reskilling and change management', hz: 'Enabler', cap: 150, ph: [.4, .3, .3, 0], opx: .15, st: 1, rp: 1, inc: 1 } ];
+const SCEN = [ { n: 'Conservative', ep: .85, cx: 1.25, sr: .70, d: 1, r: .12 }, { n: 'Base', ep: 1, cx: 1, sr: 1, d: 0, r: .10 }, { n: 'Upside', ep: 1.1, cx: .95, sr: 1.15, d: 0, r: .09 } ];
+const T = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+const ramp = (t, st, rp) => Math.min(1, Math.max(0, (t - st + 1) / rp));
+const sh = (a, t, d) => (t > d ? a[t - d - 1] : 0);
+function model(P, inits) {
+  const prod = P.crude * 1e6, E = prod * P.sec, co2b = prod * P.co2, cpg = P.co2 / P.sec, wb = prod * P.water;
+  const I = Object.fromEntries(inits.map(x => [x.id, x]));
+  const L = [ // id, initiative, steady ₹cr, energy-linked, Gcal saved, CO2 inside, CO2 outside, water m3
+   ['L1', 'I1', E * P.bfShare * P.bf * P.ePrice * 1e-7, 1, E * P.bfShare * P.bf, E * P.bfShare * P.bf * cpg, 0, 0],
+   ['L2', 'I2', E * P.ems * P.ePrice * 1e-7, 1, E * P.ems, E * P.ems * cpg, 0, 0],
+   ['L3', 'I2', prod * P.pdm * P.ebitdaT * 1e-7, 0, 0, 0, 0, 0],
+   ['L4', 'I3', E * P.whr * P.ePrice * 1e-7, 1, E * P.whr, E * P.whr * cpg, 0, 0],
+   ['L5', 'I5', P.reGWh * P.reP * .1, 1, 0, P.reGWh * 1000 * P.grid, 0, 0],
+   ['L6', 'I6', E * P.bioS * P.bioAdv * 1e-7, 1, E * P.bioS, E * P.bioS * cpg * P.bioF, 0, 0],
+   ['L7', 'I7', wb * P.wSave * P.wCost * 1e-7, 0, 0, 0, 0, wb * P.wSave],
+   ['L8', 'I4', P.slagMt * 1e6 * P.slagM * 1e-7, 0, 0, 0, P.slagMt * 1e6 * P.slagEF, 0],
+   ['L9', 'I8', 0, 0, 0, co2b * P.h2, 0, 0] ];
+  const z = () => T.map(() => 0);
+  const eL = z(), oL = z(), co2In = z(), co2Out = z(), gcal = z(), wat = z(), capex = z(), opex = z(), dep = z();
+  const per = inits.map(x => ({ id: x.id, n: x.n, hz: x.hz, cap: x.cap * x.inc, opx: x.cap * x.inc * x.opx, gross: 0, co2: 0, co2o: 0, inc: x.inc, npvCF: z() }));
+  const pm = Object.fromEntries(per.map(p => [p.id, p]));
+  T.forEach((t, i) => {
+    L.forEach(l => { const x = I[l[1]]; const f = x.inc * ramp(t, x.st, x.rp);
+      const v = l[2] * f; if (l[3]) eL[i] += v; else oL[i] += v;
+      co2In[i] += l[5] * f; co2Out[i] += l[6] * f; gcal[i] += l[4] * f; wat[i] += l[7] * f; pm[l[1]].npvCF[i] += v; });
+    const cc = co2In[i] * P.cP * P.cS * 1e-7; oL[i] += cc;
+    inits.forEach(x => { const c = x.cap * x.inc * (x.ph[i] || 0); capex[i] += c; pm[x.id].npvCF[i] -= c; });
+  });
+  inits.forEach((x, k) => { let cum = 0; T.forEach((t, i) => { cum += x.cap * x.inc * (x.ph[i] || 0); opex[i] += x.opx * cum; pm[x.id].npvCF[i] -= x.opx * cum; }); });
+  let cum = 0; T.forEach((t, i) => { cum += capex[i]; dep[i] = cum / P.dep; });
+  L.forEach(l => { const x = I[l[1]]; pm[l[1]].gross += l[2] * x.inc; pm[l[1]].co2 += l[5] * x.inc; pm[l[1]].co2o += l[6] * x.inc; });
+  const cc = pm; // carbon credit steady state added to programme level
+  const ccSS = co2In[9] * P.cP * P.cS * 1e-7;
+  return { P, prod, E, co2b, eL, oL, co2In, co2Out, gcal, wat, capex, opex, dep, per, ccSS, wb };
+}
+function npv(cf, r) { return cf.reduce((s, v, i) => s + v / Math.pow(1 + r, i + 1), 0); }
+function irr(cf) { let lo = -.9, hi = 1.5; if (npv(cf, lo) * npv(cf, hi) > 0) return null;
+  for (let k = 0; k < 120; k++) { const m = (lo + hi) / 2; if (npv(cf, lo) * npv(cf, m) <= 0) hi = m; else lo = m; } return (lo + hi) / 2; }
+function evalScen(m, sc) {
+  const P = m.P, d = sc.d, a = [], cf = [], pre = [], ben = [], opS = [], rev = [];
+  T.forEach((t, i) => {
+    const E = sh(m.eL, t, d), O = sh(m.oL, t, d), b = (sc.ep * E + O) * sc.sr, o = m.opex[i] * sc.cx;
+    ben.push(b); a.push(b - o); pre.push(b - o - m.capex[i] * sc.cx);
+    cf.push(b - o - m.capex[i] * sc.cx - P.tax * (b - o - m.dep[i] * sc.cx)); });
+  let c = 0, pb = null; pre.forEach((v, i) => { const pc = c; c += v; if (pb === null && pc < 0 && c >= 0) pb = i + (-pc) / v; });
+  const av = T.map(t => sc.sr * sh(m.co2In, t, d)), avo = T.map(t => sc.sr * sh(m.co2Out, t, d));
+  const gc = T.map(t => sc.sr * sh(m.gcal, t, d)), wt = T.map(t => sc.sr * sh(m.wat, t, d));
+  const cum = []; let s = 0; cf.forEach(v => { s += v; cum.push(s); });
+  return { cf, pre, ben, net: a, cum, capex: m.capex.map(x => x * sc.cx), opex: m.opex.map(x => x * sc.cx), av, avo, gc, wt,
+    capexTot: m.capex.reduce((x, y) => x + y, 0) * sc.cx, npv: npv(cf, sc.r), irr: irr(cf), pb,
+    intensity: T.map((t, i) => (m.co2b - av[i]) / m.prod), };
+}
+
+const $=s=>document.querySelector(s), nf=new Intl.NumberFormat('en-IN',{maximumFractionDigits:0}), n1=x=>x.toFixed(1);
+const clone=o=>JSON.parse(JSON.stringify(o));
+let P=clone(BASE),I=clone(INITS),sc=clone(SCEN[1]),scIdx=1,prog=INITS.map(()=>({s:'Not started',p:0}));
+const SL=[['Energy cost (₹ per Gcal)',()=>P.ePrice,v=>P.ePrice=v,1800,3500,50,v=>nf.format(v)],
+['Energy price multiplier',()=>sc.ep,v=>sc.ep=v,.6,1.4,.05,v=>v.toFixed(2)+'×'],['Capex multiplier',()=>sc.cx,v=>sc.cx=v,.7,1.5,.05,v=>v.toFixed(2)+'×'],
+['Savings realisation',()=>sc.sr,v=>sc.sr=v,.4,1.3,.05,v=>Math.round(v*100)+'%'],['Benefit delay (years)',()=>sc.d,v=>sc.d=v,0,3,1,v=>v],
+['Discount rate',()=>sc.r,v=>sc.r=v,.06,.16,.005,v=>(v*100).toFixed(1)+'%'],['Furnace AI fuel saving',()=>P.bf,v=>P.bf=v,.005,.03,.0025,v=>(v*100).toFixed(2)+'%'],
+['Waste-heat recovery',()=>P.whr,v=>P.whr=v,.005,.03,.0025,v=>(v*100).toFixed(2)+'%'],['Carbon credit price (₹/t)',()=>P.cP,v=>P.cP=v,0,2000,50,v=>nf.format(v)]];
+function build(){$('#seg').innerHTML=SCEN.map((s,i)=>`<button data-i="${i}" class="${i==scIdx?'on':''}">${s.n}</button>`).join('');
+ document.querySelectorAll('#seg button').forEach(b=>b.onclick=()=>{scIdx=+b.dataset.i;sc=clone(SCEN[scIdx]);build();update()});
+ $('#sliders').innerHTML=SL.map((s,i)=>`<div class="sl"><label>${s[0]}<b id="v${i}">${s[6](s[1]())}</b></label><input type="range" id="r${i}" min="${s[3]}" max="${s[4]}" step="${s[5]}" value="${s[1]()}"></div>`).join('');
+ SL.forEach((s,i)=>$('#r'+i).oninput=e=>{s[2](+e.target.value);$('#v'+i).textContent=s[6](+e.target.value);scIdx=-1;document.querySelectorAll('#seg button').forEach(b=>b.classList.remove('on'));update()});
+ $('#incs').innerHTML=I.map((x,i)=>`<label class="chk"><input type="checkbox" data-i="${i}" ${x.inc?'checked':''}><span>${x.id} ${x.n}</span></label>`).join('');
+ document.querySelectorAll('#incs input').forEach(c=>c.onchange=()=>{I[+c.dataset.i].inc=c.checked?1:0;update()});}
+const col=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let C={};const labels=T.map(t=>'FY'+(26+t));
+function chart(id,cfg){C[id]=new Chart($(id),cfg)}
+function initCharts(){Chart.defaults.font.family='system-ui,Arial';Chart.defaults.color=col('--mute');Chart.defaults.borderColor=col('--line');
+ const o={responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{boxWidth:10}}}};
+ chart('#c1',{data:{labels,datasets:[{type:'bar',label:'Capex',data:[],backgroundColor:'#c2410c'},{type:'bar',label:'Net benefit after O&M',data:[],backgroundColor:'#1f77b4'},{type:'line',label:'Cumulative cash flow (after tax)',data:[],borderColor:'#2e7d32',tension:.2}]},options:o});
+ chart('#c2',{type:'line',data:{labels,datasets:[{label:'Post-programme intensity',data:[],borderColor:'#1f77b4',tension:.2},{label:'SAIL interim target (2.41)',data:[],borderColor:'#c2410c',borderDash:[6,4],pointRadius:0}]},options:{...o,scales:{y:{min:2.2,max:2.6}}}});
+ chart('#c3',{type:'bar',data:{labels:SCEN.map(s=>s.n),datasets:[{label:'NPV after tax',data:[],backgroundColor:['#c2410c','#1f77b4','#2e7d32']}]},options:{...o,plugins:{legend:{display:false}}}});}
+function kpi(l,v,s,cls=''){return `<div class="k"><span>${l}</span><b class="${cls}">${v}</b><br><small>${s||''}</small></div>`}
+function update(){const m=model(P,I),r=evalScen(m,sc),Y=9,tot=a=>a.reduce((x,y)=>x+y,0);
+ const ben=r.ben[Y],pct=r.av[Y]/m.co2b,ebitda=r.net[Y]/P.ebitda;
+ $('#kpis').innerHTML=kpi('Total investment','₹'+nf.format(r.capexTot)+' cr',(r.capexTot/P.plan*100).toFixed(1)+'% of ~₹1 lakh cr plan')+
+ kpi('Annual benefit (Year 10)','₹'+nf.format(ben)+' cr','savings + revenue')+kpi('Annual O&M (Year 10)','₹'+nf.format(r.opex[Y])+' cr','')+
+ kpi('Net annual benefit','₹'+nf.format(r.net[Y])+' cr',(ebitda*100).toFixed(1)+'% of FY26 EBITDA')+
+ kpi('NPV after tax','₹'+nf.format(r.npv)+' cr','at '+(sc.r*100).toFixed(1)+'% · 10 yrs, no terminal value',r.npv>=0?'pos':'neg')+
+ kpi('IRR after tax',r.irr==null?'n/a':(r.irr*100).toFixed(1)+'%','',r.irr!=null&&r.irr>sc.r?'pos':'neg')+kpi('Payback (pre-tax)',r.pb==null?'> 10 yrs':n1(r.pb)+' yrs','from start of FY27')+
+ kpi('CO₂ avoided (Year 10)',n1(r.av[Y]/1e6)+' Mt',(pct*100).toFixed(1)+'% of baseline')+kpi('CO₂ intensity (Year 10)',r.intensity[Y].toFixed(2),'FY26: 2.53 · target 2.41',r.intensity[Y]<=P.target?'pos':'neg')+
+ kpi('Energy saved (Year 10)',n1(r.gc[Y]/1e6)+' M Gcal',(r.gc[Y]/m.E*100).toFixed(1)+'% of total energy')+kpi('Water saved (Year 10)',n1(r.wt[Y]/1e6)+' M m³',(r.wt[Y]/m.wb*100).toFixed(1)+'% of baseline');
+ $('#ebitdaNote').textContent='Programme net benefit is compared with FY 2025-26 full-year EBITDA only; H1 figures are shown for context and are never annualised.';
+ C['#c1'].data.datasets[0].data=r.capex.map(x=>-x);C['#c1'].data.datasets[1].data=r.net;C['#c1'].data.datasets[2].data=r.cum;C['#c1'].update();
+ C['#c2'].data.datasets[0].data=r.intensity;C['#c2'].data.datasets[1].data=T.map(()=>P.target);C['#c2'].update();
+ const all=SCEN.map(s=>({s,r:evalScen(m,s)}));C['#c3'].data.datasets[0].data=all.map(x=>x.r.npv);C['#c3'].update();
+ $('#scT').innerHTML='<table><tr><th class="l">Scenario</th><th>NPV</th><th>IRR</th><th>Payback</th><th>CO₂ avoided Y10</th></tr>'+all.map(x=>`<tr><td class="l">${x.s.n}</td><td>${nf.format(x.r.npv)}</td><td>${x.r.irr==null?'n/a':(x.r.irr*100).toFixed(1)+'%'}</td><td>${x.r.pb==null?'>10':n1(x.r.pb)}</td><td>${n1(x.r.av[9]/1e6)} Mt</td></tr>`).join('')+'</table>';
+ let h='<tr><th class="l">Initiative</th><th>Capex</th><th>Net saving /yr</th><th>Standalone NPV</th><th>Status</th><th>% spent</th><th class="l">FY27 → FY36</th></tr>';
+ m.per.forEach((p,i)=>{const x=I[i],np=p.npvCF.reduce((s,v,j)=>s+v/Math.pow(1+sc.r,j+1),0);
+  const g=T.map(t=>{const c=(x.ph[t-1]||0)>0,rm=ramp(t,x.st,x.rp);return `<span class="gt ${!x.inc?'':c?'c':rm>=1?'s':rm>0?'r':''}"></span>`}).join('');
+  h+=`<tr style="opacity:${x.inc?1:.45}"><td class="l">${p.id} ${p.n}</td><td>${nf.format(p.cap)}</td><td>${nf.format(p.gross-p.opx)}</td><td class="${np>=0?'pos':'neg'}">${x.inc?nf.format(np):'–'}</td>
+  <td><select data-s="${i}">${['Not started','Planning','In progress','Complete','Delayed'].map(s=>`<option${prog[i].s==s?' selected':''}>${s}</option>`).join('')}</select></td>
+  <td><input type="number" min="0" max="100" value="${prog[i].p}" data-p="${i}">%</td><td class="l">${g}</td></tr>`});
+ const sp=m.per.reduce((s,p,i)=>s+p.cap*prog[i].p/100,0),tc=m.per.reduce((s,p)=>s+p.cap,0);
+ h+=`<tr><td class="l"><b>Programme</b></td><td><b>${nf.format(tc)}</b></td><td></td><td></td><td></td><td><b>${tc?Math.round(sp/tc*100):0}%</b></td><td></td></tr>`;
+ $('#tbl').innerHTML=h;document.querySelectorAll('[data-s]').forEach(e=>e.onchange=()=>prog[+e.dataset.s].s=e.value);
+ document.querySelectorAll('[data-p]').forEach(e=>e.onchange=()=>{prog[+e.dataset.p].p=Math.max(0,Math.min(100,+e.value||0));update()});}
+$('#reset').onclick=()=>{P=clone(BASE);I=clone(INITS);sc=clone(SCEN[1]);scIdx=1;build();update()};
+build();initCharts();update();
+</script></body></html>
